@@ -30,6 +30,19 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           chmod +x "$PROJECT_DIR/gradlew"
 
+      - name: NEXORA logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          M="$PROJECT_DIR/app/src/main/AndroidManifest.xml"
+          D="$PROJECT_DIR/app/src/main/res/drawable-nodpi"
+          curl -fsSL --retry 3 https://i.ibb.co/ymFTFsfH/1000241578.png -o "$RUNNER_TEMP/logo.png"
+          file "$RUNNER_TEMP/logo.png" | grep -q 'PNG image' || { echo "::error::Logo link থেকে PNG পাওয়া যায়নি"; exit 1; }
+          rm -f "$D/maya_avatar.jpg" "$D/maya_avatar.png"
+          cp "$RUNNER_TEMP/logo.png" "$D/maya_avatar.png"
+          cp "$RUNNER_TEMP/logo.png" "$D/nexora_logo.png"
+          sed -i 's#@mipmap/ic_launcher_round\|@mipmap/ic_launcher#@drawable/nexora_logo#g' "$M"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -62,15 +75,16 @@ jobs:
         run: |
           {
             echo "## Build error summary"
-            echo '            grep -E '^e: ' build.log | head -30 || true
+            echo '~~~'
+            grep -E '^e: ' build.log | head -30 || true
             grep -A12 'What went wrong' build.log | head -40 || true
             grep -iE 'OutOfMemory|Metaspace|Daemon disappeared|Could not resolve' build.log | head -15 || true
-            echo ''
+            echo '~~~'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NEXORA -AI-debug-apk
+          name: NEXORA-AI-debug-apk
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
